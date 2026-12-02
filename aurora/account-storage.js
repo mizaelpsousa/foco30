@@ -63,6 +63,32 @@ export function accountStorage(userId){
     };
    });
   },
+  async resolveConflict(id,choice){
+   if(!['local','remote','both'].includes(choice))throw new Error('Invalid conflict resolution');
+   await transact(['records','outbox','conflicts'],'readwrite',tx=>{
+    const conflicts=tx.objectStore('conflicts'),records=tx.objectStore('records'),queue=tx.objectStore('outbox');
+    const req=conflicts.get(id);
+    req.onsuccess=()=>{
+     const conflict=req.result;if(!conflict){tx.abort();return}
+     const pending=queue.get(id);
+     pending.onsuccess=()=>{
+      const local=pending.result?.record||conflict.local,remote=conflict.remote;
+      if(!local||!remote||!remote.serverRevision){tx.abort();return}
+      if(choice==='local'){
+       const record={...local,serverRevision:remote.serverRevision,updatedAt:new Date().toISOString()};
+       records.put(record);queue.put({id,mutationId:crypto.randomUUID(),record});
+      }else{
+       records.put(remote);queue.delete(id);
+       if(choice==='both'){
+        const copy={...local,id:crypto.randomUUID(),serverRevision:null,updatedAt:new Date().toISOString()};
+        records.put(copy);queue.put({id:copy.id,mutationId:crypto.randomUUID(),record:copy});
+       }
+      }
+      conflicts.delete(id);
+     };
+    };
+   });
+  },
   close(){closed=true}
  });
 }

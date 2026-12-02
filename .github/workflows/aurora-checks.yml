@@ -1,0 +1,19 @@
+name: Aurora checks
+on:
+  push:
+    branches: [aurora-v3]
+  pull_request:
+    branches: [aurora-v3]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          for f in aurora/*.js; do node --input-type=module --check < "$f" || exit 1; done
+          node --test aurora/tests/*.test.mjs

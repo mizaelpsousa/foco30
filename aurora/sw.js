@@ -1,5 +1,5 @@
-const CACHE='aurora-shell-v1';
-const SHELL=['./','./index.html','./login.html','./storage.js','./routines.js','./focus.js','./core.js','./automation.js','./auth.js','./supabase-config.js','./account-storage.js','./sync.js','./integration.js','./manifest.webmanifest'];
+const CACHE='aurora-shell-v2';
+const SHELL=['./','./index.html','./login.html','./storage.js','./routines.js','./focus.js','./core.js','./automation.js','./auth.js','./supabase-config.js','./account-storage.js','./sync.js','./integration.js','./workspace-storage.js','./manifest.webmanifest'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('aurora-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{

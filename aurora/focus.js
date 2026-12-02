@@ -5,7 +5,7 @@ export function createTimer({focus=25,short=5,long=15,cycles=4,subject=''}={}){
 }
 export function remaining(t,now=Date.now()){return Math.max(0,t.deadline===null?t.remaining:t.deadline-now)}
 export function start(t,now=Date.now()){return t.deadline!==null||t.remaining<=0?t:{...t,deadline:now+t.remaining}}
-export function pause(t,now=Date.now()){return {...t,remaining:remaining(t,now),deadline:null}}
+export function pause(t,now=Date.now()){return t.deadline!==null&&remaining(t,now)===0?advance(t,now):{...t,remaining:remaining(t,now),deadline:null}}
 export function advance(t,now=Date.now(),skip=false){
  if(!skip&&(t.deadline===null||remaining(t,now)>0))return t;
  let completed=t.completed,history=[...t.history],phase;

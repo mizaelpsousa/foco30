@@ -1,0 +1,2 @@
+FOCO 30 — PWA pessoal
+Abra index.html para experimentar no computador. Para instalação e uso offline, publique todos os arquivos juntos em hospedagem estática HTTPS (por exemplo GitHub Pages). No iPhone, abra a URL no Safari > Compartilhar > Adicionar à Tela de Início. No Android, use o menu de instalação do navegador. O armazenamento é local por navegador/origem; não há sincronização, login ou notificações push. Exporte backups pelo Perfil. A rotina usa horários sugeridos e o desafio começa no primeiro acesso, ajustável no Perfil.

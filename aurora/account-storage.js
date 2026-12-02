@@ -35,6 +35,34 @@ export function accountStorage(userId){
     return tx.objectStore('outbox').put({id:value.id,mutationId:crypto.randomUUID(),record:value});
    });
   },
+  async acknowledge(id,mutationId,serverRevision){
+   if(!serverRevision)throw new Error('Missing server revision');
+   await transact(['records','outbox'],'readwrite',tx=>{
+    const queue=tx.objectStore('outbox'),records=tx.objectStore('records');
+    const q=queue.get(id);
+    q.onsuccess=()=>{
+     const pending=q.result;
+     if(!pending)return;
+     const r=records.get(id);
+     r.onsuccess=()=>{
+      if(!r.result){tx.abort();return}
+      const updated={...r.result,serverRevision};
+      records.put(updated);
+      if(pending.mutationId===mutationId)queue.delete(id);
+      else queue.put({...pending,record:{...pending.record,serverRevision}});
+     };
+    };
+   });
+  },
+  async applyRemote(record){
+   await transact(['records','outbox','conflicts'],'readwrite',tx=>{
+    const q=tx.objectStore('outbox').get(record.id);
+    q.onsuccess=()=>{
+     if(q.result)tx.objectStore('conflicts').put({id:record.id,local:q.result.record,remote:record});
+     else tx.objectStore('records').put(record);
+    };
+   });
+  },
   close(){closed=true}
  });
 }

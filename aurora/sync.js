@@ -34,3 +34,22 @@ export function planSync(local,remote,pending){
  return {imports,conflicts,uploads};
 }
 // Uploads are plans only. Server-side compare-and-set and atomic local acknowledgement are required before enabling writes.
+
+export async function pushChange({userId,accessToken,change,signal}){
+ if(!supabaseConfig.syncEnabled)throw new Error('Cloud sync disabled pending validation');
+ if(!userId||!accessToken||!change?.record)throw new Error('Authenticated mutation required');
+ const r=change.record;
+ const response=await fetch(supabaseConfig.url+'/rest/v1/rpc/aurora_write',{
+ method:'POST',signal,cache:'no-store',
+ headers:{apikey:supabaseConfig.publishableKey,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+ body:JSON.stringify({p_id:r.id,p_kind:r.kind,p_payload:r.payload,p_deleted_at:r.deletedAt??null,p_expected_revision:r.serverRevision??null})
+ });
+ if(!response.ok)throw new Error('Sync write HTTP '+response.status);
+ const rows=await response.json();
+ if(!Array.isArray(rows)||rows.length>1)throw new Error('Unexpected write response');
+ if(!rows.length)return {status:'conflict',mutationId:change.mutationId};
+ if(rows[0].user_id!==userId||rows[0].id!==r.id)throw new Error('Unexpected record identity');
+ return {status:'accepted',mutationId:change.mutationId,serverRevision:rows[0].updated_at};
+}
+// Caller must atomically acknowledge only the matching mutationId.
+// A failed or ambiguous request must retain the outbox entry.
